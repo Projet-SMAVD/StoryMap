@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>L'histoire de la Durance - SMAVD</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&family=Playfair+Display:wght@700&display=swap');
+        
+        @font-face {
+            font-family: playlist_script;
+            src: url('webfonts/Playlist Script.otf') format('opentype');
+            font-weight: normal;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: 'raleway';
+            src: url('webfonts/raleway/Raleway-Regular.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: 'raleway_bold';
+            src: url('webfonts/raleway/Raleway-Bold.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        @keyframes scroll-anim {
+            0% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(15px); }
+        }
+
+        @media (max-width: 900px) {
+            .timeline-grid { grid-template-columns: 1fr; gap: 40px; }
+            .timeline-main-line { width: 4px; height: 100%; left: 50%; top: 0; transform: translateX(-50%); }
+            .timeline-item { flex-direction: row; align-items: center; text-align: left; width: 100%; }
+            .tp-date { min-width: 100px; margin-bottom: 0; text-align: right; margin-right: 20px; }
+            .tp-dot { margin: 0 20px 0 0; }
+            .tp-content { flex: 1; min-height: auto; }
+            #nav-dots { gap: 15px; }
+            .dot::after { font-size: 8px; }
+        }
+
+        body, html { 
+            margin: 0; padding: 0; 
+            font-family: 'Segoe UI', sans-serif; 
+            background-color: #f8fafc; 
+            scroll-behavior: smooth;
+        }
+
+        /* --- STYLE POUR LES VILLES PRINCIPALES (AJOUTÉ) --- */
+        .label-ville-principale {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            font-family: 'raleway', sans-serif;
+            font-weight: 800;
+            font-size: 11px;
+            color: #1e293b;
+            text-shadow: 2px 2px 4px white, -2px -2px 4px white;
+            pointer-events: none;
+        }
+
+        .bloc-source { 
+            font-family: 'raleway', sans-serif;
+            display: block; 
+            margin-top: 15px; 
+            padding-top: 10px; 
+            border-top: 1px solid rgba(255,255,255,0.1); 
+            font-size: 11px; 
+            color: #dffffe; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px; 
+        }
+
+        .bloc-image { 
+            width: 100%; 
+            height: auto; 
+            border-radius: 10px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3); 
+        }
+
+        .category-tag {
+            font-family: 'playlist_script', cursive;
+            font-weight: 800;
+            text-transform: uppercase; 
+            font-size: 1.5em; 
+            letter-spacing: 2px;
+            margin-bottom: 10px; 
+            display: block;
+            color: #23ACE3;
+        }
+
+        .chapter-break {
+            background: #60b2d3;  
+            color: white; 
+            min-height: 60vh; 
+            display: flex;
+            justify-content: center; 
+            align-items: center; 
+            text-align: center;
+            padding: 0 10%; 
+            pointer-events: all; 
+        }
+
+        .chapter-break h2{
+            color: #fff;
+            font-family: 'raleway_bold', sans-serif;
+        }
+        
+        .chapter-break p { 
+            color: #fff; 
+            font-family: 'raleway', sans-serif;
+        }
+
+        .chapter-break2 {
+            display: flex !important; 
+            flex-direction: row !important; 
+            justify-content: center; 
+            align-items: center;
+            gap: 50px; 
+            background: #60b2d3; 
+            color: white; 
+            padding: 0 10% !important; 
+            text-align: left !important;
+            font-family: 'raleway', sans-serif;
+        }
+
+        .content-right { 
+            flex: 1; 
+        }
+
+        .content-right h2 {
+            color: #ffffff !important; 
+            margin-bottom: 20px; 
+            font-size: 1.8em;
+            font-family: 'raleway_bold', sans-serif;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: #23aabe;
+            border-radius: 50%;
+            cursor: pointer;
+            position: relative; 
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .dot-container {
+            position: relative; 
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            height: 35px;
+            cursor: pointer;
+        }
+
+        .dot::after {
+            content: attr(data-year);
+            position: absolute;
+            right: 25px;         
+            top: 50% !important;
+            transform: translateY(-50%) !important;
+           font-size: 9px;
+           font-weight: 600;
+           color: #64748b;
+           white-space: nowrap;
+           opacity: 1; 
+           pointer-events: none;
+           transition: color 0.3s ease; 
+        }
+
+        .dot.active { 
+            background: #0a8281; 
+            transform: scale(1.4); 
+            border: 1px solid white;
+        }
+
+       .dot.active::after {
+            opacity: 1;
+            color: #edac27; 
+            font-size: 10px;
+            font-weight: 800;
+            background: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            right: 22px;
+        }
+
+        .dot:hover::after {
+            color: #0a8281;
+            top: 50% !important;
+            transform: translateY(-50%) !important;
+        }
+        
+        .explorer-card {
+            background: white;
+            padding: 30px;
+            width: 100%;
+            max-width: 380px;
+            border-radius: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+            pointer-events: all;
+        }
+
+        .explorer-section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 0 5%;
+            pointer-events: none;
+        }
+
+        footer {
+           position: relative; 
+           z-index: 999; 
+           background: #0a8281;
+           color: white; 
+           padding: 100px 20px; 
+           text-align: center; 
+           pointer-events: all;
+           display: block; 
+        }
+
+        footer h2 {
+            font-family: 'raleway_bold', sans-serif; 
+            font-size: 2.5em;
+        }
+
+        footer p {
+            font-family: 'raleway', sans-serif;
+        }
+
+        .full-width-block {
+            position: relative; 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center; 
+            text-align: center;
+            padding: 0 15%; 
+            box-sizing: border-box; 
+            z-index: 10; 
+            pointer-events: all;
+        }
+
+        .full-width-block h2 {
+            font-family: 'raleway_bold', sans-serif;
+        }
+
+        .hero {
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column;
+            justify-content: center; align-items: center; text-align: center;
+            background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), 
+            url('https://cdn.iris-etourism.io/uploads/ot_digne_les_bains/d7b/255-193-29213183.webp') center/cover;
+            color: white; 
+            pointer-events: all;
+        }
+
+        .highlight-item .tp-dot { background: #bdd2df; }
+        .highlight-item .tp-content { border-top-color: #bdd2df; background: #fffdfa; }
+
+        .image-wrapper { width: 35% !important; flex-shrink: 0; }
+
+        .layer-toggle {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+            font-family: 'raleway';
+            font-weight: 700;
+            font-size: 0.8em;
+            color: #0a8281;
+        }
+
+        .leaflet-tile-container {
+            filter: grayscale(20%) sepia(10%) hue-rotate(180deg) brightness(1.1);
+        }
+
+        #map { width: 100%; height: 100%; background: #cbd5e1; }
+
+        #map-wrapper { 
+            position: sticky; 
+            top: 80px; 
+            width: 100%; 
+            height: calc(100vh - 80px); 
+            z-index: 1; 
+        }
+
+        .mouse {
+            width: 26px; height: 42px;
+            border: 2px solid white;
+            border-radius: 20px;
+            position: relative;
+        }
+
+        #nav-dots { 
+           position: fixed;
+           right: 25px; 
+           top: 50%;
+           transform: translateY(-50%);
+           z-index: 9999;
+           display: none;
+           flex-direction: column;
+           gap: 25px; 
+           pointer-events: all;
+           padding-right: 15px;
+           background: linear-gradient(to bottom, transparent, rgba(37, 166, 162, 0.2) 10%, rgba(37, 166, 162, 0.2) 90%, transparent);
+           background-size: 2px 100%;
+           background-repeat: no-repeat;
+           background-position: center;
+        }
+
+        #nav-dots.visible { display: flex !important; z-index: 9999; }
+
+        .photo-credit{ 
+            font-size: 12px; 
+            color: #23aabe; 
+            text-align: right; 
+            display: block; 
+            margin-top: 4px; 
+            font-family: 'raleway', sans-serif;
+        }
+
+        .photo-credit-bloc { 
+            font-size: 12px; 
+            color: #dffffe; 
+            fill-opacity: 0.6; 
+            text-align: right; 
+            display: block; 
+            margin-top: 8px;
+            font-family: 'raleway', sans-serif;
+        }
+
+        #progress-bar {
+            position: fixed; 
+            top: 80px; 
+            left: 0; width: 0%; height: 5px;
+            background: #23ACE3; z-index: 2001; transition: width 0.1s ease;
+        }
+
+        .scroll-indicator {
+            margin-top: 40px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            transition: 0.3s;
+            text-decoration: none;
+            color: white;
+        }
+
+        .scroll-indicator:hover { transform: translateY(5px); opacity: 0.8; }
+
+        .step { 
+            min-height: 120vh; 
+            display: flex; 
+            align-items: center; 
+            padding: 0 5%; 
+        }
+        
+        .step-content {
+            background: white; 
+            padding: 20px; 
+            width: 100%; 
+            max-width: 380px; 
+            border-radius: 40px; 
+            box-shadow: 0 15px 45px rgba(0,0,0,0.08);
+            pointer-events: all; 
+            opacity: 0.1; 
+            transform: translateY(40px);
+            transition: all 0.9s cubic-bezier(0.17, 0.55, 0.55, 1);
+        }
+
+        .step-content p { 
+            font-family: 'raleway', sans-serif;
+            color: #111; 
+            line-height: 1.5; 
+            font-size: 0.9em; 
+            margin-bottom: 20px; 
+        }
+
+        .step-content h3 {
+            font-family: 'raleway_bold', sans-serif;
+            font-size: 1.8em;
+            color: #0a8281;  
+            margin: 0 0 15px 0; 
+            line-height: 1.2;
+            font-weight: 800px;
+        }
+
+        .step.active .step-content { opacity: 1; transform: translateY(0); }
+
+        .step-img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 25px; 
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .step-text { padding: 0 10px 10px 10px; }
+
+        #story-container { 
+            position: relative; 
+            margin-top: calc(-100vh + 80px); 
+            z-index: 2; 
+            pointer-events: none; 
+        }
+        
+        .texte-bloc { color: #ffd88a; font-weight: bold; font-family: 'raleway', sans-serif; }
+        .text-description p { margin-bottom: 15px; line-height: 1.6; color: #fff; font-family: 'raleway', sans-serif; }
+
+        .timeline-container { position: relative; width: 100%; max-width: 1200px; margin-top: 60px; }
+        .timeline-final { background: #fff; padding: 120px 5% !important; min-height: auto !important; }
+
+        .timeline-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .timeline-item { display: flex; flex-direction: column; align-items: center; transition: transform 0.3s ease; }
+        .timeline-item:hover { transform: translateY(-5px); }
+        .timeline-main-line { position: absolute; top: 60px; left: 0; width: 100%; height: 4px; background: #0a8281; z-index: 1; }
+
+        .tp-content { 
+            background: white; 
+            padding: 15px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); 
+            border-top: 3px solid #0a8281; 
+            min-height: 120px; 
+            text-align: left; 
+        }
+
+        .tp-date { font-weight: 800; color: #edac27; font-size: 1.2rem; margin-bottom: 10px; height: 30px; }
+        .tp-desc { font-size: 0.85rem; color: #555; line-height: 1.4; margin: 0; }
+        .tp-dot { width: 24px; height: 24px; background: #fffdfa; border: 5px solid #0a8281; border-radius: 50%; margin-bottom: 20px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .tp-title { display: block; font-weight: bold; color: #0a8281; margin-bottom: 8px; text-transform: uppercase; font-size: 0.9rem; }
+
+        .toggle-btn { width: 40px; height: 20px; background: #ddd; border-radius: 20px; position: relative; cursor: pointer; transition: 0.3s; }
+        .toggle-btn::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: white; border-radius: 50%; transition: 0.3s; }
+        .toggle-btn.active { background: #23ACE3; }
+        .toggle-btn.active::after { left: 22px; }
+
+        .wheel {
+            width: 4px; height: 8px;
+            background: white;
+            position: absolute;
+            top: 8px; left: 50%;
+            transform: translateX(-50%);
+            border-radius: 2px;
+            animation: scroll-anim 1.6s infinite;
+        }
+
+        header {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 80px;
+            background: #0a8281;
+            display: flex; align-items: center; justify-content: center; 
+            z-index: 2000; border-bottom: 1px solid #eee;
+        }
+
+        header > div { display: flex; align-items: center; gap: 20px; }
+        header img { height: 60px; width: auto; }
+        header h1 {
+            font-family: 'raleway_bold', sans-serif;
+            color: #fff; margin: 0; font-size: 1.8em; 
+            border-left: 3px solid #fff; padding-left: 20px; line-height: 1.2;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <img src="logoSMAVD.jpg" alt="Logo">
+            <h1> La Durance : 50 ans d'histoire </h1>
+        </div>
+    </header>
+
+    <div id="progress-bar"></div>
+    <div id="nav-dots"></div>
+    <div id="map-wrapper">
+        <div id="map"></div>
+    </div>
+
+    <div id="story-container">
+        <section class="hero" id="intro">
+            <h1 style="font-family: 'raleway_bold', sans-serif; font-size: 4.5em; margin:0; letter-spacing: -2px;">SMAVD</h1>
+            <p style="font-family: 'raleway_bold', sans-serif; font-weight: 400; letter-spacing: 4px; font-size: 1.2em; margin-top: 10px;">HISTOIRE DE LA DURANCE</p>
+            <a href="#step1" class="scroll-indicator">
+                <span style="font-family:'raleway', sans-serif; font-weight:700; font-size:0.8em; text-transform:uppercase; letter-spacing:2px;">Découvrir l'histoire</span>
+                <div class="mouse"><div class="wheel"></div></div>
+                
+            </a>
+        </section>
+
+        <section class="step" id="step1">
+            <div class="step-content">
+                <div class="step-text">
+                    <span class="category-tag">1976</span>
+                    <h3>Création du SMAVD</h3>
+                    <p>Création du Syndicat Mixte d’Aménagement de la Vallée de la Durance dont la mission principale est la gestion de la Durance. La structure compte comme membre les départements de la Basse Durance ; les Bouches-du-Rhône et le Vaucluse. </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="step" id="step2">
+            <div class="step-content">
+                <div class="step-text">
+                    <span class="category-tag">1976 - DPF</span>
+                    <h3>Gestion du Domaine Public Fluvial (DPF)</h3>
+                    <p>En tant que gestionnaire du domaine public fluvial de la basse Durance, le SMAVD se voit attribuer comme missions la surveillance et l’entretien du lit du cours d'eau.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="step" id="step3">
+            <div class="step-content">
+                <div class="step-text">
+                    <span class="category-tag">2003 - 2008</span>
+                    <h3>Premières réflexions et préparation du Contrat de Rivière Durance</h3>
+                    <p>Dans sa volonté de répondre au mieux aux enjeux liés à la Durance, le SMAVD lance une phase d'études globales pour identifier les leviers d’action possibles. Ce dispositif est le fruit d'une longue mobilisation des acteurs locaux, enclenché à la suite des crues marquantes de 1994. </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="step" id="step4">
+            <div class="step-content">
+                <span class="category-tag">2004</span>
+                <p>Le conseil régional et les départements alpins (Alpes de Haute Provence et Hautes Alpes) deviennent membres du SMAVD.</p>
+            </div>
+        </section>
+
+        <section class="step" id="step5">
+            <div class="step-content">
+                <img src="https://www.smavd.org/wp-content/uploads/2022/03/CMOIRENC_194232-768x512.jpg" class="step-img">
+                <div class="step-text">
+                    <span class="category-tag">2008 - 2017</span>
+                    <h3>Mise en œuvre du Contrat de Rivière du Val de Durance</h3>
+                    <p>Ce premier contrat concerne la moyenne et la basse Durance, c’est à dire le tronçon compris entre le barrage de Serre-Ponçon et la confluence avec le Rhône à Avignon. Le contrat s’organise autour de plusieurs axes :
+                        <h3></h3>La sécurité : Lutte contre les inondations et entretien des digues. <h3>
+                        </h3>L'environnement : Restauration de la biodiversité et des milieux aquatiques.<h3>
+                        </h3> La gestion de l'eau : Amélioration de la qualité des eaux.<h3>
+                        </h3>L'aspect social : Valorisation du patrimoine et loisirs.<h3>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="full-width-block chapter-break" id="step6">
+                <h2> La Durance </h2>
+                <iframe width="560" height="315" src="https://www.youtube.com/embed/rdlxf8KE7oU?si=WzGXnPCVnvbmNE8t" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                <span class="bloc-source">Source : SMAVD</span>
+        </section>
+
+        <section class="step" id="step6a">
+            <div class="step-content">
+                <img src="https://www.acteurdurable.org/wp-content/uploads/2021/11/parc-natura-2000.jpg" class="step-img">
+                <div class="step-text">
+                    <span class="category-tag">2008</span>
+                    <h3>La Durance devient site Natura 2000</h3>
+                <p>La Durance constitue le plus long site Natura 2000 de PACA avec 230 km. Elle intègre ce réseau européen pour sa biodiversité et l'originalité de ses milieux en tresses.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="full-width-block chapter-break" id="step6b">
+                <h2>Qu’est ce que le réseau Natura 2000 ?</h2>
+                <p>Le réseau <span class="texte-bloc">Natura 2000</span> est à l’échelle européenne un ensemble de sites naturels, terrestres et marins, identifiés pour la rareté ou la fragilité des milieux et espèces animales ou végétales qu’ils abritent. En France, le réseau Natura 2000, comprend 1753 sites et couvre 6,8 millions d’hectares, soit plus de deux fois la superficie de la région Sud ! </p>
+        </section>
+
+        <section class="step" id="step7">
+            <div class="step-content">
+                <span class="category-tag">2010</span>
+                <h3>Labellisation du SMAVD en tant qu’EPTB et déménagement de son siège </h3>
+                <p>En 2010, le SMAVD a été labélisé EPTB (Etablissement Public Territorial de Bassin) du bassin de la Durance. Il regroupe aujourd’hui 13 EPCI (Etablissement Public de coopération Intercommunale) – dont la Métropole Aix Marseille – les 4 départements cités plus haut et bien évidemment le Conseil Régional et 29 communes. Par ailleurs, le SMAVD est un des chefs de file de l’ANEB (Association Nationale des Élus de Bassins). Cette même année, le SMAVD déménagement son siège à Mallemort.</p>
+            </div>
+        </section>
+
+        <section class="step" id="step8">
+            <div class="step-content">
+                <div class="step-text">
+                    <span class="category-tag">2018</span>
+                    <h3>Prévention des inondations, le SMAVD prépare son PAPI d'intention  </h3>
+                <p>Avec 158 000 personnes situées en zone inondable, le SMAVD a souhaité être porteur de la démarche PAPI Durance sur son territoire. Cette démarche permet d’améliorer la prévention des inondations de la Durance mais aussi sur certains de ses affluents. </p>
+                </div>
+            </div>
+        </section>
+
+         <section class="step" id="step9">
+            <div class="step-content">
+                <div class="step-text">
+                    <img src="https://www.smavd.org/wp-content/uploads/2022/03/CMOIRENC_194238-768x512.jpg" class="step-img">
+                    <span class="category-tag">2018 - 2022</span>
+                    <h3>Émergence de la démarche SAGE</h3>
+                    <p>Face aux pressions croissantes sur la ressource et au changement climatique, le bassin de la Durance a initié la création d'un SAGE (Schéma d'Aménagement et de Gestion de l'Eau). Cette phase d'émergence a permis de structurer la Commission Locale de l’Eau (CLE) : un véritable "parlement" de 105 membres (élus, État, usagers). Porté par le SMAVD, ce projet définit un périmètre élargi incluant les territoires dépendants de la Durance (comme Marseille ou la Crau) pour garantir une vision solidaire et cohérente de l'eau.  </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="step" id="step10">
+            <div class="step-content">
+                <div class="step-text">
+                    <img src="https://www.smavd.org/wp-content/uploads/2022/05/Carte_Hp-1024x1024.jpg" class="step-img">
+                    <span class="category-tag">2021</span>
+                    <h3>Mise en place de la convention de gestion des affluents </h3>
+                <p>Parce que la santé de la Durance dépend directement des rivières qui s'y jettent, le SMAVD a mis en place des Conventions de gestion des affluents (Buëch, Bléone, Asse, Verdon, etc.). Ce partenariat technique et financier permet d'harmoniser les actions de gestion à l'échelle du grand bassin versant. L'objectif est double : assurer la continuité écologique (circulation des espèces) et garantir le transit des sédiments (graviers et sables) indispensables à l'équilibre naturel du lit de la Durance. </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="full-width-block chapter-break2" id="step10a">
+        <div class="image-wrapper">
+            <img src="https://www.smavd.org/wp-content/uploads/2024/02/affluents_6-01-01.png" class="bloc-image">
+            <span class="photo-credit-bloc">© SMAVD</span>
+        </div>
+        <div class="content-right">
+           <h2>Gestion des affluents</h2>
+            <p>Sur le bassin versant de la Durance, le SMAVD (Syndicat Mixte d’Aménagement de la Vallée de la Durance), s'est vu confier la gestion de <span class="texte-bloc">25 affluents</span> de la Durance, sur près de 400 km de linéaire, de Serre-Ponçon à Avignon.  </p>
+        </div>
+        </section>
+
+        <section class="step" id="step11">
+            <div class="step-content">
+                <div class="step-text">
+                    <img src="https://www.smavd.org/wp-content/uploads/2023/01/CMOIRENC_193408-768x512.jpg" class="step-img">
+                    <span class="category-tag">2023 - 2026</span>
+                    <h3>Élaboration du SAGE</h3>
+                <p>En 2025, le SAGE a franchi une étape clé avec la validation de son état des lieux. Grâce à des outils de modélisation innovants (C3PO), tous les enjeux ont été objectivés : partage de l'eau entre agriculture, énergie et eau potable, protection de la biodiversité et risques d'inondation. Ce socle de connaissances permet désormais d'élaborer la stratégie de planification. L'objectif final est de fixer des règles partagées pour adapter le territoire aux baisses de ressources attendues et sécuriser les usages demain. </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="step" id="step12">
+            <div class="step-content">
+                <div class="step-text">
+                    <span class="category-tag">2024 - 2030</span>
+                    <h3>Mise en œuvre du PAPI</h3>
+                <p>A l’horizon 2024 et pour un délai de 6 ans, ce programme sera poursuivi et étendu vers le secteur de la Moyenne Durance et certains de ses affluents. </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="step" id="step13">
+            <div class="step-content">
+                <div class="step-text">
+                    <span class="category-tag">2025 - 2030</span>
+                <p>Signature en juillet 2025 du second contrat de rivière 2025-2030 Les actions du deuxième contrat rivière ont l’ambition de relever les défis posés par la problématique de la gestion d’une rivière fortement anthropisée et ce dans un contexte de changement climatique aux effets conséquents. Le préprogramme a été présenté au comité rivière et validé en décembre 2023. 212 actions 
+
+ </p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="explorer-section" id="explorer"></section>
+
+    <section class="full-width-block timeline-final">
+        <h2 style="margin-bottom: 50px;">Parcours Historique & Engagements du SMAVD</h2>
+        <div class="timeline-container">
+            <div class="timeline-main-line"></div>
+            <div class="timeline-grid">
+                <div class="timeline-item">
+                    <span class="tp-date">1976</span>
+                    <div class="tp-dot"></div>
+                    <div class="tp-content">
+                        <span class="tp-title">Fondation</span>
+                        <p class="tp-desc">Création à Avignon et gestion du Domaine Public Fluvial (DPF).</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <span class="tp-date">2008 - 2017</span>
+                    <div class="tp-dot"></div>
+                    <div class="tp-content">
+                        <span class="tp-title">Action Environnementale</span>
+                        <p class="tp-desc">Lancement de Natura 2000 et du 1er Contrat de Rivière (Sécurité & Biodiversité).</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <span class="tp-date">2018 - 2022</span>
+                    <div class="tp-dot"></div>
+                    <div class="tp-content">
+                        <span class="tp-title">Planification & Risques</span>
+                        <p class="tp-desc">Émergence du SAGE et mise en place du PAPI d'intention (Inondations).</p>
+                    </div>
+                </div>
+                <div class="timeline-item highlight-item">
+                    <span class="tp-date">2023 - 2030</span>
+                    <div class="tp-dot"></div>
+                    <div class="tp-content">
+                        <span class="tp-title">Futur & Adaptation</span>
+                        <p class="tp-desc">Validation du SAGE, 2ème Contrat de Rivière (89 M€) et PAPI complet.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <h2>SMAVD</h2>
+        <p>© 2026 — Salomé et Fanomezana</p>
+    </footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4leaflet/1.0.1/proj4leaflet.js"></script>
+<!-- Ajout de la nouvelle couche au début -->
+<script src="data/l_1.js"></script>
+<script src="data/departements_alpins_0.js"></script>
+<script src="data/dpf_L93dpf_officiel_l93_1.js"></script>
+<script src="data/n2000_L93n2000_zps_2.js"></script>
+<script src="data/perimetrePAPI_L93perimetre_papi_durance_vf_20220518_3.js"></script>
+<script src="data/sagedurance_L93sage_durance_4.js"></script>
+<script src="data/papiintentiondurance_L93papi_intention_durance_5.js"></script>
+<script src="data/crvd1_L93crvd1_7.js"></script>
+<script src="data/crvd2_L93crvd2_6.js"></script>
+<script src="data/Coursdeau_l93cours_deau_l93__cours_eau_8.js"></script>
+<script src="data/Siege_SMAVD_9.js"></script>
+<script src="data/bassin_1.js"></script>
+
+<script>
+    var CRS_L93 = new L.Proj.CRS('EPSG:2154',
+  '+proj=lcc +lat_1=49 +lat_2=44 +lat_0=46.5 +lon_0=3 +x_0=700000 +y_0=6600000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs',
+  {
+    resolutions: [2048, 1024, 512, 256, 128, 64, 32, 16, 8, 4, 2, 1, 0.5]
+  }
+);
+// --- 1. CONFIGURATION DE LA CARTE ET FONDS DE CARTE ---
+var franceBounds = L.latLngBounds(L.latLng(41.3, -5.2), L.latLng(51.1, 9));
+
+// --- 1. FONDS DE CARTE (IGN) ---
+var ignPlan = L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', {
+    attribution: '&copy; <a href="https://www.ign.fr/">IGN</a>',
+    bounds: franceBounds,
+    noWrap: true
+});
+
+var ignOrtho = L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', {
+    attribution: '&copy; <a href="https://www.ign.fr/">IGN</a>',
+    bounds: franceBounds,
+    noWrap: true
+});
+
+var ignRelief = L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ELEVATION.SLOPES&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', {
+    attribution: '&copy; <a href="https://www.ign.fr/">IGN</a>',
+    bounds: franceBounds,
+    noWrap: true,
+    opacity : 0.8,
+});
+
+// --- 2. CRÉATION DU MASQUE INVERSÉ (ZONE EXTÉRIEURE ATTÉNUÉE) ---
+var masqueBassinGeoJson = {
+    "type": "FeatureCollection",
+    "features": [{
+        "type": "Feature",
+        "properties": {},
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+                // Anneau externe mondial
+                [[-180, -90], [-180, 90], [180, 90], [180, -90], [-180, -90]],
+                // Anneau interne (découpe selon la géométrie de votre bassin)
+                (typeof json_bassin_1 !== 'undefined' && json_bassin_1.features[0]) ? json_bassin_1.features[0].geometry.coordinates[0] : []
+            ]
+        }
+    }]
+};
+
+var coucheMasqueExterieur = L.geoJson(masqueBassinGeoJson, {
+    style: {
+        color: '#a6a6a6', 
+        weight: 1, 
+        fillColor: '#000000', 
+        fillOpacity: 0.4,     
+        className: 'shadow-layer'
+    }
+});
+
+// --- 3. INITIALISATION DE LA CARTE ---
+var map = L.map('map', {
+    center: [43.8, 5.2], 
+    zoom: 9,             
+    zoomControl: true,
+    scrollWheelZoom: false,
+    attributionControl: true,
+    maxBounds: franceBounds,
+    maxBoundsViscosity: 1.0,
+    // Par défaut à l'allumage : on affiche le Plan IGN et le Masque
+    layers: [ignPlan, coucheMasqueExterieur] 
+});
+
+// --- 4. CONFIGURATION DU CONTRÔLEUR DE COUCHES ---
+
+// Les 3 fonds de carte en boutons radio (choix unique)
+var baseMaps = {
+    "Plan IGN": ignPlan,
+    "Orthophotos (Satellite)": ignOrtho,
+    "Relief (Pentes)": ignRelief
+};
+
+// Le masque en case à cocher (activable/désactivable par-dessus)
+var overlayMaps = {
+    "Masque d'atténuation du bassin": coucheMasqueExterieur
+};
+
+// On injecte le tout dans le contrôleur de couches Leaflet
+L.control.layers(baseMaps, overlayMaps, { collapsed: false }).addTo(map);
+
+
+// --- 3. VILLES PRINCIPALES PERMANENTES ---
+const villesPrincipales = [
+    { name: "Avignon", coords: [43.9483, 4.8090] },
+    { name: "Cavaillon", coords: [43.8361, 5.0361] },
+    { name: "Mallemort", coords: [43.7317, 5.1794] },
+    { name: "Cadarache", coords: [43.6875, 5.7625] },
+    { name: "Manosque", coords: [43.8333, 5.7833] },
+    { name: "Sisteron", coords: [44.1947, 5.9422] },
+    { name: "Gap", coords: [44.5595, 6.0786] },
+    { name: "Briançon", coords: [44.8992, 6.6431] }
+];
+
+
+// --- 4. BOUTON HOME ---
+L.Control.HomeButton = L.Control.extend({
+    options: { position: 'topleft' },
+    onAdd: function(map) {
+        var container = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+        var button = L.DomUtil.create('a', '', container);
+        button.innerHTML = '🏠';
+        button.style.backgroundColor = 'white';
+        button.style.width = '30px';
+        button.style.height = '30px';
+        button.style.lineHeight = '30px';
+        button.style.display = 'block';
+        button.style.textAlign = 'center';
+        button.style.textDecoration = 'none';
+        button.style.color = 'black';
+        button.style.cursor = 'pointer';
+        button.title = "Retour à la vue initiale";
+        button.onclick = function() { map.flyTo([43.8, 5.2], 9, { duration: 2 }); };
+        return container;
+    }
+});
+map.addControl(new L.Control.HomeButton());
+
+
+// --- 5. COUCHES SIG (GEOJSON) ---
+var layers = {
+
+ 'Lacs': L.geoJson(typeof json_l_1 !== 'undefined' ? json_l_1 : null, { 
+        style: {
+            color: '#23ace3', 
+            fillColor: '#23ace3',   
+        fillOpacity: 1.0,     
+        weight: 2
+         
+        },
+        onEachFeature: function (f, l) {
+           var nomL1 = f.properties ? (f.properties.kac || f.properties.nom || f.properties.name || f.properties.id) : null;
+            
+            if (nomL1) { 
+                l.bindTooltip(nomL1, { sticky: true }); 
+            }
+            
+            l.on({
+                mouseover: function (e) { 
+                    e.target.setStyle({ 
+                    
+                        color: '#a6a6a6', 
+                        fillColor: '#a6a6a6',   
+                        fillOpacity: 1.0,    
+
+                        
+                    }); 
+                },
+                mouseout: function (e) { 
+                    e.target.setStyle({ 
+                        color: '#23ace3',
+                        fillColor: '#23ace3',  
+                        fillOpacity: 1.0,  
+                    
+                    }); 
+                }
+            });
+        }
+    }),
+
+    'dept_alpins': L.geoJson(typeof json_departements_alpins_0 !== 'undefined' ? json_departements_alpins_0 : null, { 
+        style: {
+            color: '#a6a6a6', 
+            weight: 2, 
+            fillOpacity: 0.3
+        },
+        onEachFeature: function (f, l) {
+            // Extraction du nom du département (s'adapte aux propriétés classiques 'nom' ou 'NOM_DEPT')
+            var nomDept = f.properties ? (f.properties.nom || f.properties.NOM_DEPT || f.properties.nom_dept) : null;
+            
+            if (nomDept) { 
+                l.bindTooltip(nomDept, { sticky: true }); 
+            }
+            
+            l.on({
+                // Au survol (Mouseover) : on accentue la bordure
+                mouseover: function (e) { 
+                    e.target.setStyle({ 
+                        weight: 4, 
+                        color: '#666',
+                        fillOpacity: 0.5
+                    }); 
+                },
+                // Quand on quitte (Mouseout) : on remet le style orange d'origine
+                mouseout: function (e) { 
+                    e.target.setStyle({ 
+                        color: '#a6a6a6', 
+                        weight: 2, 
+                        fillOpacity: 0.3 
+                    }); 
+                }
+            });
+        }
+    }),
+    'DPF': L.geoJson(typeof json_dpf_L93dpf_officiel_l93_1 !== 'undefined' ? json_dpf_L93dpf_officiel_l93_1 : null, { style: {color: '#23aabe', weight: 0.1, fillOpacity: 0.6} }),
+    'N2000': L.geoJson(typeof json_n2000_L93n2000_zps_2 !== 'undefined' ? json_n2000_L93n2000_zps_2 : null, { style: {color: '#668625', weight: 0.1, fillOpacity: 0.6} }),
+    'SAGE': L.geoJson(typeof json_sagedurance_L93sage_durance_4 !== 'undefined' ? json_sagedurance_L93sage_durance_4 : null, { style: {color: '#23aabe', weight: 2, fillOpacity: 0.6} }),
+    'PAPI': L.geoJson(typeof json_perimetrePAPI_L93perimetre_papi_durance_vf_20220518_3 !== 'undefined' ? json_perimetrePAPI_L93perimetre_papi_durance_vf_20220518_3 : null, { style: {color: '#668625', weight: 0.7, fillOpacity: 0.5} }),
+    'PAPI_Int': L.geoJson(typeof json_papiintentiondurance_L93papi_intention_durance_5 !== 'undefined' ? json_papiintentiondurance_L93papi_intention_durance_5 : null, { style: {color: '#a7c239', weight: 0.7, fillOpacity: 0.5} }),
+    'CRVD1': L.geoJson(typeof json_crvd1_L93crvd1_7 !== 'undefined' ? json_crvd1_L93crvd1_7 : null, { style: {color: '#25a6a2', weight: 0.7, fillOpacity: 0.6 } }),
+    'CRVD2': L.geoJson(typeof json_crvd2_L93crvd2_6 !== 'undefined' ? json_crvd2_L93crvd2_6 : null, { style: {color: '#25a6a2', weight: 0.7, fillOpacity: 0.6 } }),
+    'bassin': coucheMasqueExterieur, 
+
+    'Affluents': L.geoJson(typeof json_Coursdeau_l93cours_deau_l93__cours_eau_8 !== 'undefined' ? json_Coursdeau_l93cours_deau_l93__cours_eau_8 : null, {
+        filter: function(f) { 
+            var topo = f.properties.TopoOH || '';
+            var conv = f.properties.conv_smavd;
+            var afflu = f.properties.afflu_cart;
+
+            var estDuranceOrRhone = (topo === 'la Durance' || topo === 'le Rhône');
+            var estConvSmavd = (conv == 1);
+            var estAffluentValide = (afflu == 1 && topo !== 'la Durance' && conv != 1 && !topo.toLowerCase().includes('canal'));
+
+            return estConvSmavd || estDuranceOrRhone || estAffluentValide;
+        },
+        style: function(f) { 
+            if (f.properties.TopoOH === 'la Durance') {
+                return { color: '#00008B', weight: 5 }; 
+            } else if (f.properties.TopoOH === 'le Rhône') {
+                return { color: '#045a8d', weight: 5 }; 
+            } else if (f.properties.conv_smavd == 1) {
+                return { color: '#1F1FCF', weight: 3 }; // <-- Style unique pour le SMAVD
+            } else {
+                return { color: '#23aabe', weight: 2.5 }; // <-- Style pour les autres affluents
+            }
+        },
+        onEachFeature: function (f, l) {
+            if (f.properties && f.properties.TopoOH) { 
+                l.bindTooltip(f.properties.TopoOH, { sticky: true }); 
+            }
+            l.on({
+                mouseover: function (e) { 
+                    e.target.setStyle({ weight: 7, color: '#a6a6a6' }); 
+                },
+                mouseout: function (e) { 
+                    // On remet la couleur d'origine exacte selon la catégorie de l'élément
+                    if (f.properties.TopoOH === 'la Durance') {
+                        e.target.setStyle({ color: '#00008B', weight: 5 });
+                    } else if (f.properties.TopoOH === 'le Rhône') {
+                        e.target.setStyle({ color: '#045a8d', weight: 5 });
+                    } else if (f.properties.conv_smavd == 1) {
+                        e.target.setStyle({ color: '#1F1FCF', weight: 3 }); // <-- Retour au style SMAVD
+                    } else {
+                        e.target.setStyle({ color: '#23aabe', weight: 2.5 }); // <-- Retour aux autres affluents
+                    }
+                }
+            });
+        }
+    }),
+
+        'Siege': L.geoJson(typeof json_Siege_SMAVD_9 !== 'undefined' ? json_Siege_SMAVD_9 : null, { pointToLayer: function (f, l) {
+        return L.circleMarker(l, {radius: 8, fillColor: "#edac27", color: "#edac27", weight: 2, fillOpacity: 1});
+    }})
+
+};
+
+
+// --- 6. CONFIGURATION DU STORYTELLING (SCROLL) ---
+var storyConfig = {
+    'intro': { center: [43.94, 4.80], zoom: 15 }, 
+    'step1': { center: [43.948091, 4.804932], zoom: 15, layerKeys: ['Siege'] },
+    'step2': { center: [43.786891, 5.209162], zoom: 11, layerKeys: ['DPF'] },
+    'step3': { center: [44.050698, 5.277257], zoom: 9.8, layerKeys: ['CRVD1'] },
+    'step4': { center: [44.38803, 5.362306], zoom: 9, layerKeys: ['dept_alpins']}, 
+    'step5': { center: [44.050698, 5.277257], zoom: 9.8, layerKeys: ['CRVD1'] },
+    'step6': { center: [44.070698, 5.277257], zoom: 10, layerKeys: ['N2000']  },
+    'step6a': { center: [44.070698, 5.277257], zoom: 10, layerKeys: ['N2000'] },
+    'step6b': { layerKeys: [,'N2000'], useFitBounds: true },
+    'step7': { center: [43.729082, 5.182498], zoom: 13, layerKeys: ['Siege'] },
+    'step8': { center: [44.080698, 5.277257], zoom: 9.5, layerKeys: ['PAPI'] },
+    'step9': { center: [44.321555, 5.407341], zoom: 9, layerKeys: ['SAGE'] },
+    'step10': { center: [44.321555, 5.407341], zoom: 9, layerKeys: ['bassin','Affluents','Lacs'] },
+    'step11': {center: [44.321555, 5.407341], zoom: 9, layerKeys: ['SAGE']  },
+    'step11': {center: [44.321555, 5.407341], zoom: 9, layerKeys: ['SAGE'] },
+    'step12': { center: [44.080698, 5.277257], zoom: 9.5, layerKeys: ['PAPI']  },
+    'step13': { center: [44.080698, 5.277257], zoom: 9.5, layerKeys: ['CRVD2'] }
+};
+
+var currentStep = "";
+
+function updateMap(id) {
+    if (id === 'explorer' || id === 'intro') {
+        if(id === 'intro') {
+            Object.values(layers).forEach(l => map.removeLayer(l));
+            
+            // Correction : ignRelief a été supprimé ici aussi pour l'état "intro" au défilement
+            if (map.hasLayer(ignRelief)) map.removeLayer(ignRelief);
+            
+            coucheMasqueExterieur.addTo(map);
+            map.flyTo([43.8, 5.2], 12);
+        }
+        return;
+    }
+    if (currentStep === id || !storyConfig[id]) return;
+    currentStep = id;
+
+    Object.values(layers).forEach(l => map.removeLayer(l));
+    var config = storyConfig[id];
+    if (config.layerKeys) {
+        config.layerKeys.forEach(key => { if(layers[key]) layers[key].addTo(map); });
+    }
+
+    if (config.useFitBounds && config.layerKeys) {
+        var targetLayer = layers[config.layerKeys[0]];
+        if (targetLayer) {
+            var bounds = (config.layerKeys[0] === 'bassin' && typeof json_bassin_1 !== 'undefined') 
+                ? L.geoJson(json_bassin_1).getBounds() 
+                : targetLayer.getBounds();
+                
+            map.fitBounds(bounds, { padding: [100, 100], duration: 2 });
+        }
+    } else if (config.center) {
+        map.flyTo(config.center, config.zoom, { duration: 2 });
+    }
+}
+
+
+// --- 7. INITIALISATION ET MANAGEMENT DE L'INTERSECTION OBSERVER ---
+window.onload = function() {
+    const navDots = document.getElementById('nav-dots');
+    const sections = document.querySelectorAll('.step, .full-width-block');
+
+    navDots.innerHTML = '';
+    sections.forEach((section) => {
+        if(!section.id) return;
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        let label = section.querySelector('.category-tag')?.innerText || section.querySelector('h2')?.innerText || "•";
+        dot.setAttribute('data-year', label);
+        dot.onclick = () => { section.scrollIntoView({ behavior: 'smooth' }); };
+        navDots.appendChild(dot);
+    });
+
+    villesPrincipales.forEach(ville => {
+        L.circleMarker(ville.coords, {
+            radius: 5,
+            fillColor: "#0a8281",
+            color: "#ffffff",
+            weight: 2,
+            fillOpacity: 0.9,
+            pane: 'markerPane'
+        }).addTo(map).bindTooltip(ville.name, {
+            permanent: true,
+            direction: 'right',
+            className: 'label-ville-principale',
+            offset: [5, 0]
+        });
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                updateMap(entry.target.id);
+                document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+                entry.target.classList.add('active');
+                const allDots = document.querySelectorAll('.dot');
+                sections.forEach((sec, idx) => {
+                    if(sec.id === entry.target.id) {
+                        allDots.forEach(d => d.classList.remove('active'));
+                        if(allDots[idx]) allDots[idx].classList.add('active');
+                    }
+                });
+            }
+        });
+    }, { threshold: 0.6 });
+
+    sections.forEach(s => observer.observe(s));
+    if(document.getElementById('intro')) observer.observe(document.getElementById('intro'));
+    if(document.getElementById('explorer')) observer.observe(document.getElementById('explorer'));
+
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > window.innerHeight / 2) navDots.classList.add('visible');
+        else navDots.classList.remove('visible');
+    });
+};
+
+
+// --- 8. FONCTIONS UTILITAIRES INTERACTIVES ---
+function toggleLayer(key, btn) {
+    btn.classList.toggle('active');
+    if (map.hasLayer(layers[key])) { map.removeLayer(layers[key]); }
+    else { layers[key].addTo(map); }
+}
+
+function resetMap() {
+    Object.keys(layers).forEach(key => map.removeLayer(layers[key]));
+    document.querySelectorAll('.toggle-btn').forEach(btn => btn.classList.remove('active'));
+    
+    // Modification : Au reset de la carte, on supprime le relief s'il était coché, pour revenir à l'état initial choisi par l'utilisateur
+    if (map.hasLayer(ignRelief)) map.removeLayer(ignRelief);
+    if (!map.hasLayer(coucheMasqueExterieur)) coucheMasqueExterieur.addTo(map);
+    
+    map.flyTo([43.8, 5.2], 9, { duration: 2 });
+}
+
+function goToLoc(coords, zoom) {
+    map.flyTo(coords, zoom, { duration: 2 });
+}
+</script>
+</body>
+</html>
